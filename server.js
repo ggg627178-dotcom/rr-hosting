@@ -1,5 +1,11 @@
 const express = require("express");
+const cors = require("cors");
+
 const app = express();
+
+app.use(cors({
+  origin: "https://rr-hosting.vercel.app"
+}));
 
 app.use(express.json());
 
@@ -17,5 +23,5 @@ app.get("/status", (req, res) => {
 const PORT = process.env.PORT || 3000;
 
 app.listen(PORT, () => {
-  console.log(`RR HOSTING running on port ${PORT}`);
+  console.log("RR HOSTING running on port " + PORT);
 });
