@@ -1,53 +1,107 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>RR HOSTING</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#090909;color:white;font-family:Arial,sans-serif}
-header{padding:22px 8%;display:flex;justify-content:space-between;border-bottom:1px solid #292929}
-.logo{font-size:27px;font-weight:bold;color:#ff3030}
-nav a{color:white;text-decoration:none;margin-left:20px}
-.hero{text-align:center;padding:90px 20px}
-h1{font-size:48px;margin-bottom:15px}
-h1 span{color:#ff3030}
-p{color:#aaa}
-.btn{background:#ed2525;color:white;padding:14px 25px;border:0;border-radius:6px;cursor:pointer;font-weight:bold}
-.section{padding:35px 8%;text-align:center}
-.cards{display:flex;gap:18px;justify-content:center;flex-wrap:wrap}
-.card{background:#151515;border:1px solid #333;padding:25px;border-radius:12px;width:240px}
-.card h3{color:#ff3838}
-footer{text-align:center;padding:30px;color:#777}
+body{margin:0;background:#090909;color:white;font-family:Arial}
+header{padding:22px 7%;border-bottom:1px solid #333;display:flex;justify-content:space-between}
+.logo{font-size:25px;font-weight:bold;color:#ff3030}
+main{max-width:440px;margin:65px auto;padding:25px}
+h1{text-align:center;color:#ff3030}
+p{text-align:center;color:#aaa}
+input{width:100%;padding:14px;margin:9px 0;background:#171717;color:white;border:1px solid #444;border-radius:7px}
+button{width:100%;padding:14px;margin:8px 0;background:#ed2929;color:white;border:0;border-radius:7px;font-weight:bold;cursor:pointer}
+.secondary{background:#292929}
+#dashboard{display:none}
+.card{background:#171717;padding:20px;border:1px solid #333;border-radius:10px;margin-top:15px}
 </style>
 </head>
 <body>
-<header>
-<div class="logo">RR HOSTING</div>
-<nav><a href="#">Home</a><a href="#plans">Plans</a><a href="#about">About</a></nav>
-</header>
+<header><div class="logo">RR HOSTING</div></header>
 
-<section class="hero">
-<h1>YOUR WORLD.<br><span>YOUR SERVER.</span></h1>
-<p>Powerful Minecraft Server Hosting</p>
-<button class="btn" onclick="alert('Server panel coming soon!')">GET STARTED</button>
+<main>
+<section id="auth">
+<h1>RR HOSTING</h1>
+<p>Welcome to your Minecraft world</p>
+<input id="email" type="email" placeholder="Email address">
+<input id="password" type="password" placeholder="Password">
+<button onclick="signup()">CREATE ACCOUNT</button>
+<button class="secondary" onclick="login()">LOGIN</button>
+<p id="message"></p>
 </section>
 
-<section class="section" id="plans">
-<h2>OUR FEATURES</h2>
-<div class="cards">
-<div class="card"><h3>JAVA EDITION</h3><p>Minecraft Java Server Hosting</p></div>
-<div class="card"><h3>BEDROCK</h3><p>Play with your friends</p></div>
-<div class="card"><h3>24/7 SUPPORT</h3><p>Hosting support and assistance</p></div>
+<section id="dashboard">
+<h1>MY DASHBOARD</h1>
+<p id="userEmail"></p>
+<div class="card">
+<h3>My Minecraft Server</h3>
+<p>No server created yet.</p>
+<button onclick="createServer()">CREATE SERVER</button>
 </div>
+<button class="secondary" onclick="logout()">LOGOUT</button>
 </section>
+</main>
 
-<section class="section" id="about">
-<h2>ABOUT RR HOSTING</h2>
-<p>Your Minecraft adventure starts here.</p>
-</section>
+<script>
+const SUPABASE_URL =
+'https://chhfuihmrkztxdudlqmu.supabase.co';
 
-<footer>© 2026 RR HOSTING</footer>
+const SUPABASE_KEY =
+'sb_publishable_zYlkKrA4JwoevquBSnOx9A_WzAUsSvj';
+
+const db = supabase.createClient(
+SUPABASE_URL, SUPABASE_KEY
+);
+
+async function signup(){
+ const email=document.getElementById('email').value.trim();
+ const password=document.getElementById('password').value;
+ const msg=document.getElementById('message');
+
+ if(!email || password.length<6){
+  msg.textContent='Enter email and password (minimum 6 characters).';
+  return;
+ }
+
+ const {data,error}=await db.auth.signUp({email,password});
+ msg.textContent=error?error.message:
+ 'Account created! Check your email if confirmation is required.';
+ if(data.session) showDashboard(data.session.user);
+}
+
+async function login(){
+ const email=document.getElementById('email').value.trim();
+ const password=document.getElementById('password').value;
+ const msg=document.getElementById('message');
+
+ const {data,error}=await db.auth.signInWithPassword({email,password});
+ if(error){msg.textContent=error.message;return;}
+ showDashboard(data.user);
+}
+
+function showDashboard(user){
+ document.getElementById('auth').style.display='none';
+ document.getElementById('dashboard').style.display='block';
+ document.getElementById('userEmail').textContent=user.email;
+}
+
+async function logout(){
+ await db.auth.signOut();
+ location.reload();
+}
+
+function createServer(){
+ alert('Minecraft server backend is not connected yet.');
+}
+
+db.auth.getSession().then(({data})=>{
+ if(data.session) showDashboard(data.session.user);
+});
+</script>
 </body>
 </html>
