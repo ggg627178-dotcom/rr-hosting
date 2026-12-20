@@ -6,10 +6,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>RR HOSTING</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#090909;color:white;font-family:Arial}
-header{padding:22px 7%;border-bottom:1px solid #333;display:flex;justify-content:space-between}
+header{padding:22px 7%;border-bottom:1px solid #333}
 .logo{font-size:25px;font-weight:bold;color:#ff3030}
 main{max-width:440px;margin:65px auto;padding:25px}
 h1{text-align:center;color:#ff3030}
@@ -21,6 +22,7 @@ button{width:100%;padding:14px;margin:8px 0;background:#ed2929;color:white;borde
 .card{background:#171717;padding:20px;border:1px solid #333;border-radius:10px;margin-top:15px}
 </style>
 </head>
+
 <body>
 <header><div class="logo">RR HOSTING</div></header>
 
@@ -28,8 +30,10 @@ button{width:100%;padding:14px;margin:8px 0;background:#ed2929;color:white;borde
 <section id="auth">
 <h1>RR HOSTING</h1>
 <p>Welcome to your Minecraft world</p>
+
 <input id="email" type="email" placeholder="Email address">
 <input id="password" type="password" placeholder="Password">
+
 <button onclick="signup()">CREATE ACCOUNT</button>
 <button class="secondary" onclick="login()">LOGIN</button>
 <p id="message"></p>
@@ -38,11 +42,13 @@ button{width:100%;padding:14px;margin:8px 0;background:#ed2929;color:white;borde
 <section id="dashboard">
 <h1>MY DASHBOARD</h1>
 <p id="userEmail"></p>
+
 <div class="card">
 <h3>My Minecraft Server</h3>
-<p>No server created yet.</p>
-<button onclick="createServer()">CREATE SERVER</button>
+<p id="serverMessage">No server created yet.</p>
+<button id="createBtn" onclick="createServer()">CREATE SERVER</button>
 </div>
+
 <button class="secondary" onclick="logout()">LOGOUT</button>
 </section>
 </main>
@@ -55,39 +61,70 @@ const SUPABASE_KEY =
 'sb_publishable_zYlkKrA4JwoevquBSnOx9A_WzAUsSvj';
 
 const db = supabase.createClient(
-SUPABASE_URL, SUPABASE_KEY
+SUPABASE_URL,
+SUPABASE_KEY
 );
 
 async function signup(){
- const email=document.getElementById('email').value.trim();
- const password=document.getElementById('password').value;
- const msg=document.getElementById('message');
+ const email = document.getElementById('email').value.trim();
+ const password = document.getElementById('password').value;
+ const msg = document.getElementById('message');
 
- if(!email || password.length<6){
-  msg.textContent='Enter email and password (minimum 6 characters).';
+ if(!email || password.length < 6){
+  msg.textContent = 'Enter email and password (minimum 6 characters).';
   return;
  }
 
- const {data,error}=await db.auth.signUp({email,password});
- msg.textContent=error?error.message:
- 'Account created! Check your email if confirmation is required.';
- if(data.session) showDashboard(data.session.user);
+ msg.textContent = 'Creating account...';
+
+ try {
+  const {data,error} = await db.auth.signUp({email,password});
+
+  if(error){
+   msg.textContent = error.message;
+   return;
+  }
+
+  if(data.session){
+   showDashboard(data.session.user);
+  } else {
+   msg.textContent = 'Account created! Check your email if confirmation is required.';
+  }
+ } catch(error) {
+  msg.textContent = 'Connection error. Try again.';
+ }
 }
 
 async function login(){
- const email=document.getElementById('email').value.trim();
- const password=document.getElementById('password').value;
- const msg=document.getElementById('message');
+ const email = document.getElementById('email').value.trim();
+ const password = document.getElementById('password').value;
+ const msg = document.getElementById('message');
 
- const {data,error}=await db.auth.signInWithPassword({email,password});
- if(error){msg.textContent=error.message;return;}
- showDashboard(data.user);
+ if(!email || !password){
+  msg.textContent = 'Enter email and password.';
+  return;
+ }
+
+ msg.textContent = 'Logging in...';
+
+ try {
+  const {data,error} = await db.auth.signInWithPassword({email,password});
+
+  if(error){
+   msg.textContent = error.message;
+   return;
+  }
+
+  showDashboard(data.user);
+ } catch(error) {
+  msg.textContent = 'Connection error. Try again.';
+ }
 }
 
 function showDashboard(user){
- document.getElementById('auth').style.display='none';
- document.getElementById('dashboard').style.display='block';
- document.getElementById('userEmail').textContent=user.email;
+ document.getElementById('auth').style.display = 'none';
+ document.getElementById('dashboard').style.display = 'block';
+ document.getElementById('userEmail').textContent = user.email;
 }
 
 async function logout(){
@@ -96,29 +133,33 @@ async function logout(){
 }
 
 async function createServer(){
- const btn = document.querySelector('#dashboard .card button');
- btn.textContent = 'CONNECTING...';
+ const btn = document.getElementById('createBtn');
+ const msg = document.getElementById('serverMessage');
+
  btn.disabled = true;
+ btn.textContent = 'CONNECTING...';
 
  try {
   const response = await fetch(
    'https://rr-hosting.onrender.com/status'
   );
 
-  if (!response.ok) throw new Error('Backend error');
+  if(!response.ok) throw new Error('Backend error');
 
   const data = await response.json();
-
-  alert('RR HOSTING BACKEND: ' + data.status);
+  msg.textContent = 'Backend status: ' + data.status;
  } catch(error) {
-  alert('Backend connect nahi hua. Dobara try karo.');
+  msg.textContent = 'Backend connection failed. Try again.';
  } finally {
-  btn.textContent = 'CREATE SERVER';
   btn.disabled = false;
+  btn.textContent = 'CREATE SERVER';
  }
+}
 
-db.auth.getSession().then(({data})=>{
- if(data.session) showDashboard(data.session.user);
+db.auth.getSession().then(({data,error})=>{
+ if(data && data.session){
+  showDashboard(data.session.user);
+ }
 });
 </script>
 </body>
